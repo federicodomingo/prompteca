@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblioteca de prompts</title>
+<script>
+(function(){var t='light';try{var s=localStorage.getItem('bp_theme');if(s)t=JSON.parse(s);else if(matchMedia('(prefers-color-scheme: dark)').matches)t='dark';}catch(e){}document.documentElement.dataset.theme=t;})();
+</script>
+<style>
+:root{
+  --bg:#f4efe4;--surface:#fffcf5;--ink:#211e17;--muted:#6a6355;--line:#ddd3bf;
+  --accent:#b3452a;--accent-ink:#ffffff;--accent-soft:#f6dfd4;--hl:#fbe9a8;
+  --danger:#a3261a;--focus:#1d4ed8;--star:#c98a00;
+  --shadow:0 1px 2px rgba(50,35,10,.08),0 8px 22px rgba(50,35,10,.07);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --serif:ui-serif,Georgia,Cambria,"Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#16140f;--surface:#201d16;--ink:#f0eadb;--muted:#a8a08d;--line:#3b362a;
+  --accent:#e87b58;--accent-ink:#1c0f08;--accent-soft:#40251a;--hl:#4a4015;
+  --danger:#ff9484;--focus:#8ab4ff;--star:#f2b632;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 22px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+:root:has(dialog[open]){overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+.muted{color:var(--muted);font-size:.85rem}
+
+/* Cabecera */
+.top{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:28px 0 18px}
+h1{font:700 clamp(1.7rem,4vw,2.4rem)/1.1 var(--serif);margin:0;letter-spacing:-.01em}
+.sub{margin:.45rem 0 0;color:var(--muted);max-width:60ch}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);padding:.5rem .85rem;border-radius:10px;font-weight:600;font-size:.9rem;line-height:1.2}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--danger)}
+.btn.icon{padding:.4rem .6rem}
+
+/* Barra de búsqueda */
+.toolbar{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line)}
+.toolbar .wrap{display:flex;gap:10px;padding-block:10px;flex-wrap:wrap;align-items:center}
+.search{flex:1 1 280px}
+.in{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:.6rem .8rem}
+.in:focus{border-color:var(--accent)}
+textarea.in{resize:vertical;min-height:2.6rem;line-height:1.45}
+select.in{width:auto}
+
+/* Estructura */
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;padding:20px 0 40px}
+#cats{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;display:flex;flex-direction:column;gap:2px}
+.navb{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:.5rem .7rem;border:0;background:transparent;border-radius:8px;font-size:.92rem}
+.navb:hover{background:var(--accent-soft)}
+.navb[aria-current="true"]{background:var(--ink);color:var(--bg)}
+.navb .cnt{font-size:.78rem;opacity:.75;font-variant-numeric:tabular-nums}
+.sep{border:0;border-top:1px solid var(--line);margin:8px 0;width:100%}
+#status{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:.9rem;min-height:2rem}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:16px}
+.empty{grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.empty strong{display:block;color:var(--ink);font:700 1.2rem var(--serif);margin-bottom:6px}
+
+/* Tarjetas */
+.card{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.card:hover{border-color:var(--accent)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h3{margin:0;font:700 1.12rem/1.25 var(--serif)}
+.linklike{background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit}
+.linklike::after{content:"";position:absolute;inset:0;border-radius:14px}
+.desc{margin:0;color:var(--muted);font-size:.92rem}
+.snip{margin:0;font:.78rem/1.45 var(--mono);color:var(--muted);background:var(--bg);border-radius:8px;padding:8px 10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{position:relative;z-index:1;border:1px solid var(--line);background:transparent;border-radius:999px;font-size:.72rem;padding:.1rem .55rem;color:var(--muted)}
+.tag:hover{border-color:var(--accent);color:var(--accent)}
+.card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:4px}
+.card-foot .btn{position:relative;z-index:1}
+.chip{display:inline-flex;gap:.35em;align-items:center;font-size:.74rem;font-weight:700;letter-spacing:.02em;padding:.2rem .6rem;border-radius:999px;background:hsl(var(--h) 60% 89%);color:hsl(var(--h) 55% 24%)}
+:root[data-theme="dark"] .chip{background:hsl(var(--h) 30% 24%);color:hsl(var(--h) 70% 85%)}
+.star{position:relative;z-index:1;border:0;background:transparent;font-size:1.3rem;line-height:1;color:var(--muted);padding:.2rem .35rem;border-radius:8px}
+.star:hover{color:var(--star)}
+.star.on{color:var(--star)}
+.btn.star{font-size:.9rem;padding:.5rem .85rem;color:var(--ink);border:1px solid var(--line);background:var(--surface)}
+.btn.star.on{color:var(--star);border-color:var(--star)}
+
+/* Diálogos */
+dialog{border:0;border-radius:16px;padding:0;width:100%;max-width:min(780px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+dialog::backdrop{background:rgba(20,14,4,.6)}
+.dlg{display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:0}
+.dlg-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.dlg-head h2{margin:.5rem 0 0;font:700 1.4rem/1.2 var(--serif)}
+.dlg-body{padding:16px 20px;overflow:auto;display:grid;gap:16px;align-content:start;flex:1;min-height:0}
+.dlg-body h3{font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 8px}
+.dlg-foot{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;border-top:1px solid var(--line);background:var(--surface)}
+.grow{flex:1}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.fields .wide{grid-column:1/-1}
+label.f{display:grid;gap:4px;font-size:.85rem;font-weight:600}
+label.f .in{font-weight:400}
+.preview{white-space:pre-wrap;overflow-wrap:anywhere;font:.88rem/1.6 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px}
+mark.v{color:inherit;border-radius:4px;padding:0 3px}
+mark.v.filled{background:var(--hl)}
+mark.v.empty{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.hint{font-size:.85rem;color:var(--muted);margin:0}
+.err{color:var(--danger);font-weight:600;margin:0;min-height:1.2em}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:.6rem 1rem;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;font-weight:600;font-size:.9rem;max-width:calc(100vw - 32px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+footer{border-top:1px solid var(--line);padding:18px 0 40px;color:var(--muted);font-size:.85rem}
+footer p{margin:.2rem 0}
+.warn{color:var(--danger);font-weight:600}
+
+/* Recientes, sugerencias y pegar */
+.recent{margin:0 0 16px}
+.recent-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.recent-head h2{font:700 1rem var(--serif);margin:0}
+.recent-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity}
+.recent-item{flex:0 0 auto;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.35rem .4rem .35rem .85rem;max-width:300px}
+.recent-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88rem;font-weight:600}
+.recent-item .btn{padding:.25rem .55rem;font-size:.78rem}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.sug button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:.15rem .6rem;font-size:.76rem;color:var(--muted)}
+.sug button:hover{border-color:var(--accent);color:var(--accent)}
+.sug button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.field-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pegbtn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:.2rem .55rem;font-size:.76rem;font-weight:600}
+.pegbtn:hover{border-color:var(--accent)}
+.vclear{font-size:.78rem;white-space:nowrap}
+.card-foot{flex-wrap:wrap}
+.card-foot .actions{display:flex;gap:6px;flex-wrap:wrap}
+/* Bloque 3 y 4 */
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.activeFilters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.activeFilters:empty{display:none}
+.fchip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--accent-soft);border-radius:999px;padding:.2rem .55rem;font-size:.82rem;font-weight:600}
+.fchip button{border:0;background:transparent;font-weight:700;padding:0 .1rem;cursor:pointer}
+.undoBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--ink);color:var(--bg);border-radius:12px;padding:.6rem .9rem;margin:0 0 14px;font-size:.9rem}
+.undoBar .btn{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+#grid.compact{grid-template-columns:1fr;gap:8px}
+#grid.compact .card{flex-direction:row;align-items:center;gap:10px;padding:10px 14px}
+#grid.compact .card-top{flex:0 0 auto}
+#grid.compact h3{flex:1 1 auto}
+#grid.compact .desc,#grid.compact .snip,#grid.compact .tags{display:none}
+#grid.compact .card-foot{margin:0;padding:0;flex:0 0 auto}
+#grid.compact h3,#grid.compact h3 .linklike{min-width:0;overflow-wrap:anywhere}
+#grid.compact .card-foot .muted{display:none}
+.colRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.importRow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.importRow input{margin-top:5px;flex:0 0 auto}
+.importRow .impMeta{font-size:.82rem;color:var(--muted)}
+.impTag{font-size:.72rem;font-weight:700;border-radius:999px;padding:.1rem .55rem;border:1px solid var(--line)}
+.impTag.new{background:var(--accent-soft)}
+@media (max-width:820px){
+  .layout{grid-template-columns:1fr;gap:12px}
+  #cats{position:static;max-height:none;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:6px;align-items:center}
+  .navb{width:auto;white-space:nowrap;border:1px solid var(--line);flex:0 0 auto}
+  #cats>div{flex:0 0 auto;white-space:nowrap;align-self:center}
+  #cats>input{flex:0 0 200px;width:200px;margin:0!important}
+  #cats>button:not(.navb){flex:0 0 auto;width:auto!important;white-space:nowrap;margin:0!important}
+  .sep{display:none}
+  .toolbar{position:static}
+}
+@media (max-width:520px){
+  .recent-item{max-width:240px}
+  .search{flex-basis:100%}
+  .wrap{padding:0 14px}
+  .toolbar .wrap{gap:8px}
+  #sort{flex:1 1 140px}
+  #bView,#bFavFilter,#bOwnFilter{flex:1 1 auto}
+  .dlg-head,.dlg-body,.dlg-foot{padding-left:14px;padding-right:14px}
+  .dlg-foot .btn{flex:1 1 auto;min-height:44px}
+  .dlg-foot .grow{display:none}
+  #grid.compact .card{flex-wrap:wrap;padding:12px}
+  #grid.compact .card-top .chip{display:none}
+  #grid.compact h3{flex:1 1 160px;min-width:0}
+  #grid.compact .card-foot{flex:1 1 100%;justify-content:flex-end}
+  #grid.compact .card-foot .btn{padding:.45rem .7rem}
+  #cats>input{flex:0 0 170px;width:170px}
+}
+@media (hover:none){
+  .btn,.navb{min-height:44px}
+  .navb{align-items:center}
+  .tag{padding:.25rem .65rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.toolbar,#cats,.bar,.card-foot,footer{display:none}.card{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Biblioteca de prompts</h1>
+      <p class="sub">Elige un prompt, completa los campos y cópialo. Todo funciona sin Internet. <span id="total"></span></p>
+    </div>
+    <div class="bar">
+      <button class="btn primary" id="bNew" type="button">+ Nuevo prompt</button>
+      <button class="btn" id="bSorprende" type="button" title="Abrir un prompt al azar de los que estás viendo">SORPRENDEME</button>
+      <button class="btn" id="bExport" type="button" title="Descarga tus prompts propios y favoritos">Exportar</button>
+      <button class="btn" id="bImport" type="button" title="Carga un archivo exportado antes">Importar</button>
+      <button class="btn ghost" id="bTheme" type="button" aria-label="Cambiar entre tema claro y oscuro">🌓 Tema</button>
+    </div>
+  </header>
+</div>
+
+<div class="toolbar" role="search">
+  <div class="wrap">
+    <input class="in search" id="q" type="search" placeholder="Buscar por título, etiqueta o contenido…   ( / )" aria-label="Buscar prompts" autocomplete="off">
+    <label class="muted" for="sort">Orden</label>
+    <select class="in" id="sort" aria-label="Ordenar">
+      <option value="orig">Del catálogo</option>
+      <option value="az">A–Z</option>
+      <option value="fav">Favoritos primero</option>
+      <option value="uses">Más usados</option>
+      <option value="new">Últimos agregados</option>
+    </select>
+    <button class="btn" id="bView" type="button" title="Cambiar entre tarjetas y lista">Vista: Lista</button>
+    <button class="btn" id="bFavFilter" type="button" aria-pressed="false">★ Favoritos</button>
+    <button class="btn" id="bOwnFilter" type="button" aria-pressed="false">👤 Míos</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="layout">
+    <nav id="cats" aria-label="Categorías"></nav>
+    <main>
+      <section class="recent" id="recentWrap" hidden>
+        <div class="recent-head"><h2>Recientes</h2><button class="btn ghost" id="bClearRecent" type="button">Limpiar</button></div>
+        <div class="recent-list" id="recentList"></div>
+      </section>
+      <div id="undoBar" class="undoBar" hidden><span id="undoMsg"></span><button class="btn" id="bUndo" type="button">Deshacer</button><button class="btn ghost" id="bUndoTrash" type="button" style="background:transparent;color:var(--bg);border-color:transparent">Ver papelera</button><button class="btn ghost" id="bUndoClose" type="button" aria-label="Cerrar" style="background:transparent;color:var(--bg);border-color:transparent">✕</button></div>
+      <div id="activeFilters" class="activeFilters"></div>
+      <div id="status" aria-live="polite"></div>
+      <div id="grid"></div>
+    </main>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>Sin conexión: este archivo no carga nada de Internet. Tus prompts propios y favoritos se guardan solo en este navegador; usa <strong>Exportar</strong> para tener una copia de seguridad.</p>
+    <p>Los prompts son puntos de partida: revisa siempre las respuestas de la IA, sobre todo datos, cifras y fuentes.</p>
+    <p class="warn" id="noStore" hidden>Este navegador no permite guardar datos: lo que agregues se perderá al cerrar la página. Exporta tus cambios antes de salir.</p>
+  </div>
+</footer>
+
+<!-- Ver / usar un prompt -->
+<dialog id="dlgView" aria-labelledby="vTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <div><span id="vChip"></span><h2 id="vTitle"></h2></div>
+      <button class="btn ghost icon" id="vClose" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="dlg-body">
+      <p id="vDesc" class="desc"></p>
+      <div id="vTags" class="tags"></div>
+      <section id="vFieldsWrap">
+        <div class="row"><h3>Completa los datos</h3><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span id="vDraft" class="muted"></span><button class="btn ghost vclear" id="vExample" type="button" title="Completar los campos vacíos con un ejemplo">Ver ejemplo</button><button class="btn ghost vclear" id="vClear" type="button">Limpiar campos</button></span></div>
+        <div id="vFields" class="fields"></div>
+      </section>
+      <section id="vColsWrap">
+        <h3>Colecciones</h3>
+        <div id="vColsChips" class="tags" style="margin-bottom:8px"></div>
+        <div class="colRow"><select class="in" id="vColSelect" aria-label="Elegir colección" style="flex:1 1 200px"></select><button class="btn" id="vColAdd" type="button">Agregar a colección</button></div>
+        <div class="colRow" style="margin-top:8px"><input class="in" id="vColNewName" type="text" placeholder="Nueva colección, por ejemplo Para clases" maxlength="40" autocomplete="off" style="flex:1 1 200px"><button class="btn" id="vColCreate" type="button">Crear y agregar</button></div>
+        <p class="hint" style="margin-top:6px">Las colecciones agrupan prompts sin cambiar su categoría.</p>
+      </section>
+      <section>
+        <div class="row"><h3>Vista previa</h3><span id="vMissing" class="muted"></span></div>
+        <div id="vPreview" class="preview" tabindex="0" aria-label="Vista previa del prompt"></div>
+      </section>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn primary" id="vCopy" type="button">Copiar prompt</button>
+      <button class="btn" id="vCopyT" type="button" title="Copia el texto con los {{campos}} sin completar">Copiar plantilla</button>
+      <button class="btn star" id="vFav" type="button"></button>
+      <span class="grow"></span>
+      <button class="btn" id="vExportSingle" type="button" title="Descargar solo este prompt como JSON">Exportar</button>
+      <button class="btn" id="vDup" type="button">Duplicar</button>
+      <button class="btn" id="vEdit" type="button">Editar</button>
+      <button class="btn danger" id="vDel" type="button">Eliminar</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Crear / editar -->
+<dialog id="dlgEdit" aria-labelledby="eHead">
+  <form class="dlg" id="formEdit" novalidate>
+    <div class="dlg-head">
+      <h2 id="eHead">Nuevo prompt</h2>
+      <button class="btn ghost icon" id="eClose" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="dlg-body">
+      <label class="f"><span>Título</span><input class="in" id="eTitle" maxlength="120" autocomplete="off"></label>
+      <label class="f"><span>Categoría (elige una o escribe una nueva)</span><input class="in" id="eCat" list="catOptions" maxlength="40" autocomplete="off"></label>
+      <datalist id="catOptions"></datalist>
+      <label class="f"><span>Descripción breve</span><input class="in" id="eDesc" maxlength="200" autocomplete="off"></label>
+      <label class="f"><span>Etiquetas (separadas por coma)</span><input class="in" id="eTags" maxlength="200" autocomplete="off"></label>
+      <label class="f"><span>Prompt</span><textarea class="in" id="eText" rows="9" maxlength="20000"></textarea></label>
+      <p class="hint">Tip: escribe {{nombre del campo}} dentro del prompt y al usarlo aparecerá un campo para completar. Ejemplo: «Resume {{texto}} para {{público}}». Si escribís {{tono|amable}}, el campo ya viene completo con ese valor.</p>
+      <p class="err" id="eErr" role="alert"></p>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn primary" type="submit">Guardar</button>
+      <button class="btn" id="eCancel" type="button">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Vista previa de importación -->
+<dialog id="dlgImport" aria-labelledby="impHead">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="impHead">Importar prompts</h2><button class="btn ghost icon" id="impClose" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="dlg-body">
+      <p class="hint" id="impSummary"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" id="impAll" type="button">Seleccionar todo</button><button class="btn ghost" id="impNone" type="button">Ninguno</button><label style="display:flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" id="impFavs" checked> Importar favoritos del archivo</label></div>
+      <div id="importList"></div>
+    </div>
+    <div class="dlg-foot"><button class="btn primary" id="impConfirm" type="button">Importar seleccionados</button><button class="btn" id="impCancel" type="button">Cancelar</button></div>
+  </div>
+</dialog>
+<input type="file" id="fileIn" accept="application/json,.json" hidden>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= Categorías ================= */
+var CATS={
+  'Escritura':{h:28,i:'✍️'},
+  'Estudio':{h:205,i:'📚'},
+  'Programación':{h:145,i:'💻'},
+  'Productividad':{h:48,i:'🗓️'},
+  'Análisis':{h:250,i:'📊'},
+  'Marketing':{h:335,i:'📣'},
+  'Docencia':{h:85,i:'🍎'},
+  'Creatividad':{h:285,i:'💡'},
+  'Imágenes':{h:190,i:'🖼️'},
+  'Meta-prompts':{h:0,i:'🧩'}
+};
+
+/* ================= Catálogo ================= */
+var P=function(id,cat,title,desc,tags,text){
+  return {id:id,cat:cat,title:title,desc:desc,tags:tags.split(',').map(function(s){return s.trim();}).filter(Boolean),text:text,own:false};
+};
+
+var BUILTIN=[
+
+/* ---------- Escritura ---------- */
+P('esc-01','Escritura','Corrector y editor de estilo','Corrige ortografía y gramática sin tocar tu voz, y explica los cambios.','corregir, ortografía, edición',
+`Actúa como un editor profesional de español. Revisa el texto que te paso y corrige ortografía, gramática y puntuación sin cambiar mi estilo ni mi vocabulario, salvo que haya un error.
+
+Devuelve:
+1. El texto corregido.
+2. Una lista breve de los cambios más importantes y la razón de cada uno.
+3. Hasta 3 sugerencias opcionales para mejorar la claridad.
+
+Texto:
+{{texto}}`),
+
+P('esc-02','Escritura','Reescribir con otro tono','Adapta un texto a otro tono y público, en dos versiones.','tono, reescribir, adaptar',
+`Reescribe el siguiente texto con un tono {{tono}}, pensado para {{público}}. Mantén el significado y los datos; no inventes información. Longitud aproximada: {{longitud}}.
+
+Entrégame dos versiones distintas y señala en una línea qué cambia entre ellas.
+
+Texto original:
+{{texto}}`),
+
+P('esc-03','Escritura','Resumen ejecutivo','Resume un material largo en puntos clave, riesgos y próximo paso.','resumen, informe, síntesis',
+`Resume el siguiente material en un resumen ejecutivo de máximo {{palabras}} palabras para {{público}}.
+
+Estructura:
+1. Idea central en una frase.
+2. De tres a cinco puntos clave.
+3. Riesgos o dudas abiertas.
+4. Próximo paso recomendado.
+
+Si algo no está claro en el texto, indícalo en lugar de suponerlo.
+
+Material:
+{{texto}}`),
+
+P('esc-04','Escritura','Email profesional','Un email breve y claro, con opciones de asunto.','email, correo, trabajo',
+`Redacta un email para {{destinatario}} con este objetivo: {{objetivo}}.
+
+Contexto: {{contexto}}.
+Tono: {{tono}}.
+
+Debe ser breve (máximo 150 palabras), con un pedido o cierre concreto en la última línea. Dame 2 opciones de asunto y una sola versión del cuerpo.`),
+
+P('esc-05','Escritura','Responder un mensaje difícil','Tres respuestas posibles (conciliadora, neutral y firme) a un mensaje tenso.','reclamo, conflicto, comunicación',
+`Recibí este mensaje y necesito responder con calma y claridad:
+
+{{mensaje}}
+
+Mi objetivo es {{objetivo}}. Lo que quiero evitar es {{evitar}}.
+
+Redacta tres respuestas: una conciliadora, una neutral y una firme. Para cada una explica en una línea cuándo conviene usarla.`),
+
+P('esc-06','Escritura','Títulos y titulares','Doce títulos agrupados por estilo, sin clickbait engañoso.','títulos, titulares, ideas',
+`Genera 12 títulos posibles para {{tipo de pieza}} sobre {{tema}}, dirigido a {{público}}.
+
+Agrúpalos en cuatro tipos, tres de cada uno: informativos, curiosos, directos y con gancho emocional. Máximo 70 caracteres por título. Evita el clickbait engañoso.
+
+Marca tu favorito y explica por qué.`),
+
+P('esc-07','Escritura','Esquema de artículo','Estructura completa de un artículo antes de escribirlo.','artículo, blog, estructura',
+`Crea el esquema de un artículo de unas {{palabras}} palabras sobre {{tema}} para {{público}}.
+
+Incluye: título provisional, gancho de apertura, secciones con subtítulos y 2–3 ideas por sección, ejemplos o datos que convendría buscar, y una conclusión con llamado a la acción.
+
+No redactes el artículo completo; solo el esquema.`),
+
+P('esc-08','Escritura','Pasar a lenguaje claro','Traduce textos burocráticos o técnicos a un lenguaje directo.','lenguaje claro, simplificar, accesible',
+`Convierte el siguiente texto a lenguaje claro y directo para {{público}}: oraciones cortas, voz activa, sin jerga ni tecnicismos (o explícalos entre paréntesis). Conserva todos los datos, fechas y condiciones.
+
+Al final agrega un recuadro «Lo esencial» con tres viñetas.
+
+Texto:
+{{texto}}`),
+
+/* ---------- Estudio ---------- */
+P('est-01','Estudio','Explicar con la técnica Feynman','Una explicación simple con analogía, errores comunes y preguntas de control.','feynman, explicar, comprensión',
+`Explícame {{tema}} como si yo tuviera {{edad}} años, usando una analogía cotidiana y un ejemplo concreto.
+
+Después:
+1. Resume la idea en una sola frase.
+2. Menciona dos errores o confusiones frecuentes.
+3. Hazme tres preguntas para comprobar si lo entendí, sin darme las respuestas todavía.`),
+
+P('est-02','Estudio','Plan de estudio personalizado','Cronograma semanal con práctica y formas de medir el avance.','plan, cronograma, aprender',
+`Diseña un plan de estudio para aprender {{tema}} partiendo de un nivel {{nivel}}. Dispongo de {{horas por semana}} horas por semana durante {{semanas}} semanas. Mi objetivo es {{objetivo}}.
+
+Entrega:
+- Una tabla semana por semana: contenido, práctica y cómo verificar el avance.
+- Qué tipo de recursos debería buscar.
+- Un criterio de evaluación final.
+
+Incluye una semana de repaso cada cuatro.`),
+
+P('est-03','Estudio','Preguntas de práctica','Un mini examen con respuestas explicadas a partir de tu material.','quiz, examen, repaso',
+`A partir del siguiente material, crea {{cantidad}} preguntas de práctica de dificultad {{dificultad}}: mezcla opción múltiple, verdadero/falso con justificación y preguntas abiertas.
+
+Al final incluye las respuestas correctas con una explicación breve y señala qué parte del material cubre cada pregunta.
+
+Material:
+{{texto}}`),
+
+P('est-04','Estudio','Tutor socrático','La IA te guía con preguntas en lugar de darte la respuesta.','tutor, preguntas, razonamiento',
+`Actúa como tutor socrático para {{tema}}. No me des la respuesta directa: guíame con preguntas, de a una por vez. Si me equivoco, no me corrijas enseguida; hazme una pregunta que me ayude a detectar el error.
+
+Cuando yo escriba «dame la solución», explícala paso a paso.
+
+Empecemos con este problema o duda:
+{{problema}}`),
+
+P('est-05','Estudio','Tarjetas de memoria (flashcards)','Convierte un texto en pares «Pregunta | Respuesta» listos para repasar.','flashcards, memoria, repaso',
+`Convierte el siguiente texto en tarjetas de memoria. Formato: una línea por tarjeta, «Pregunta | Respuesta», con respuestas de máximo 25 palabras.
+
+Prioriza conceptos, definiciones y relaciones de causa y efecto; evita datos triviales. Genera {{cantidad}} tarjetas.
+
+Texto:
+{{texto}}`),
+
+P('est-06','Estudio','Comparar dos conceptos','Tabla comparativa y una regla para no confundirlos.','comparar, tabla, conceptos',
+`Compara {{concepto A}} y {{concepto B}} en una tabla con estas filas: definición, para qué sirve, ejemplo, ventajas, límites y cuándo elegir cada uno.
+
+Después escribe un párrafo corto que ayude a recordar la diferencia principal y dame un ejemplo en el que suelan confundirse.`),
+
+P('est-07','Estudio','Lectura crítica de un texto','Tesis, argumentos, supuestos y objeciones, separando texto de interpretación.','lectura crítica, análisis, argumentos',
+`Lee el siguiente texto como un lector crítico. Entrégame:
+1. Tesis central.
+2. Argumentos principales y la evidencia que usa cada uno.
+3. Supuestos no declarados.
+4. Posibles objeciones.
+5. Tres preguntas para discutirlo en clase.
+
+Distingue claramente lo que dice el texto de lo que tú interpretas.
+
+Texto:
+{{texto}}`),
+
+P('est-08','Estudio','Simulación de entrevista o conversación difícil','Practica con una IA que pregunta, escucha y te da devolución.','entrevista, práctica, rol',
+`Haz de entrevistador para {{puesto o situación}}. Hazme una pregunta por vez, espera mi respuesta y luego dame una devolución breve (qué estuvo bien, qué mejoraría y una versión más fuerte de mi respuesta) antes de pasar a la siguiente.
+
+Haz {{cantidad}} preguntas, subiendo la dificultad. Al final, entrega un resumen con mis fortalezas y los puntos a practicar.`),
+
+/* ---------- Programación ---------- */
+P('pro-01','Programación','Revisión de código','Hallazgos clasificados por gravedad, con la corrección propuesta.','revisión, calidad, seguridad',
+`Revisa el siguiente código en {{lenguaje}} como lo haría un desarrollador senior. Busca errores, casos borde no manejados, problemas de seguridad, rendimiento y legibilidad.
+
+Clasifica cada hallazgo como crítico, importante o menor, indica la línea afectada y propone una corrección. Al final, dime qué conviene arreglar primero.
+
+Código:
+{{código}}`),
+
+P('pro-02','Programación','Explicar código','Recorrido ordenado de un fragmento, a tu nivel.','explicar, aprender, lectura de código',
+`Explica este código de {{lenguaje}} para alguien con nivel {{nivel}}. Primero dame una visión general en 3 líneas; luego recorre las partes importantes en orden, explicando qué hace cada una y por qué. Señala cualquier cosa que parezca extraña o riesgosa.
+
+Código:
+{{código}}`),
+
+P('pro-03','Programación','Depurar un error','Causas probables ordenadas y cómo comprobar cada una.','depurar, bug, error',
+`Tengo este error y no sé cómo resolverlo.
+
+Entorno: {{entorno}}
+Qué intento hacer: {{objetivo}}
+
+Mensaje de error:
+{{error}}
+
+Código relevante:
+{{código}}
+
+Dame las 3 causas más probables ordenadas por probabilidad, cómo comprobar cada una y la solución propuesta. Si te falta información para diagnosticar, pregúntamela antes de suponer.`),
+
+P('pro-04','Programación','Refactorizar sin cambiar el comportamiento','Código más legible con cada cambio justificado.','refactor, limpieza, mantenimiento',
+`Refactoriza este código de {{lenguaje}} para mejorar su legibilidad y mantenimiento sin cambiar su comportamiento. Explica cada cambio en una línea y, si alguno podría alterar el resultado, adviértelo.
+
+Entrégame el código final completo.
+
+Código:
+{{código}}`),
+
+P('pro-05','Programación','Escribir pruebas unitarias','Casos felices, bordes y errores esperados.','tests, pruebas, calidad',
+`Escribe pruebas unitarias con {{framework de pruebas}} para el siguiente código. Cubre el caso feliz, casos borde, entradas inválidas y errores esperados. Nombra cada prueba de forma descriptiva y agrega un comentario breve sobre qué comportamiento verifica.
+
+Código:
+{{código}}`),
+
+P('pro-06','Programación','Herramienta web en un solo HTML (offline)','Pide una app autocontenida que funcione sin Internet.','html, offline, un solo archivo',
+`Crea una herramienta web en un único archivo HTML (HTML, CSS y JavaScript embebidos) que funcione sin conexión a Internet: sin CDN, sin fuentes externas, sin imágenes remotas.
+
+Debe hacer lo siguiente: {{funcionalidad}}.
+
+Requisitos: diseño adaptable a celular, accesible con teclado, textos en español, datos guardados en localStorage si corresponde y código con comentarios breves.
+
+Antes de escribir el código, enumera en 5 líneas las decisiones de diseño que tomarás.`),
+
+P('pro-07','Programación','Consulta SQL explicada','Consulta lista para usar, con lógica, índices y advertencias.','sql, base de datos, consulta',
+`Escribe una consulta SQL para {{motor}} que haga lo siguiente: {{necesidad}}.
+
+Esquema de tablas:
+{{esquema}}
+
+Explica la lógica paso a paso, indica qué índices ayudarían y menciona posibles problemas de rendimiento o de resultados duplicados.`),
+
+P('pro-08','Programación','README de un proyecto','Documentación base en Markdown sin inventar funciones.','documentación, readme, markdown',
+`Redacta un README en Markdown para este proyecto: {{descripción}}.
+
+Incluye: qué hace, requisitos, instalación, ejemplo de uso, estructura de carpetas, cómo contribuir y una licencia sugerida. No inventes funciones que no te haya mencionado; marca con [COMPLETAR] lo que falte.`),
+
+/* ---------- Productividad ---------- */
+P('prd-01','Productividad','Plan semanal priorizado','Calendario realista con prioridades y qué soltar.','planificación, semana, prioridades',
+`Ayúdame a planificar mi semana. Estas son mis tareas y compromisos:
+
+{{tareas}}
+
+Mis horarios fijos: {{horarios fijos}}. Rindo mejor {{momento del día}}.
+
+Clasifica las tareas por urgencia e importancia, propón un calendario día por día con bloques realistas (con margen para imprevistos) y señala qué conviene postergar, delegar o eliminar.`),
+
+P('prd-02','Productividad','Notas de reunión a acta','Decisiones, tareas con responsable y pendientes, sin inventar nada.','reunión, acta, tareas',
+`Convierte estas notas de reunión en un acta ordenada con: fecha y participantes (si figuran), temas tratados, decisiones tomadas, tareas asignadas (quién, qué y para cuándo) y puntos pendientes.
+
+Si falta un responsable o una fecha, escribe [FALTA DEFINIR]. No agregues información que no esté en las notas.
+
+Notas:
+{{notas}}`),
+
+P('prd-03','Productividad','Dividir un proyecto en tareas','Fases, dependencias, riesgos y un primer paso de 20 minutos.','proyecto, tareas, planificación',
+`Descompón este proyecto en tareas accionables: {{proyecto}}.
+
+Fecha límite: {{fecha límite}}.
+Recursos disponibles: {{recursos}}.
+
+Entrega fases, tareas concretas con tiempo estimado, dependencias entre ellas, riesgos principales y un primer paso que pueda hacer hoy en menos de 20 minutos.`),
+
+P('prd-04','Productividad','Agenda de reunión','Agenda con tiempos, responsables y decisión esperada por tema.','agenda, reunión, equipo',
+`Prepara la agenda de una reunión de {{duración}} minutos con el objetivo de {{objetivo}}. Participantes: {{participantes}}.
+
+Incluye tiempos por tema, quién lidera cada punto, qué decisión se espera al final de cada uno y qué debería leer o preparar cada persona antes. Cierra con una pregunta para evaluar si la reunión fue útil.`),
+
+P('prd-05','Productividad','Matriz de decisión','Compara opciones con criterios ponderados sin decidir por ti.','decisión, comparar, criterios',
+`Necesito decidir entre: {{opciones}}. Los criterios que me importan son: {{criterios}}.
+
+Arma una matriz de decisión con pesos que yo pueda ajustar y evalúa cada opción por criterio, justificando brevemente. Señala qué información adicional cambiaría la conclusión y cuál sería el peor escenario de cada opción y cómo reducirlo.
+
+No decidas por mí: ayúdame a ver los compromisos de cada alternativa.`),
+
+P('prd-06','Productividad','Revisión semanal guiada','Preguntas de a una para cerrar la semana y preparar la próxima.','revisión, hábitos, reflexión',
+`Guíame en una revisión de mi semana con preguntas de a una. Cubre: qué salió bien, qué no, qué aprendí, qué me quitó energía, qué debo soltar y las tres prioridades de la semana próxima.
+
+Al final, resume mis respuestas en una nota de media página.`),
+
+/* ---------- Análisis ---------- */
+P('ana-01','Análisis','Analizar datos pegados','Hallazgos, atípicos y, sobre todo, lo que NO se puede concluir.','datos, análisis, conclusiones',
+`Analiza los siguientes datos y dime qué se puede concluir.
+
+Contexto: {{contexto}}.
+Pregunta que quiero responder: {{pregunta}}.
+
+Entrega: hallazgos principales, valores atípicos, limitaciones de los datos, qué conclusiones NO se pueden sacar con esta información y qué datos adicionales pedirías. Si haces cálculos, muéstralos para que pueda verificarlos.
+
+Datos:
+{{datos}}`),
+
+P('ana-02','Análisis','Fórmula para planilla de cálculo','Fórmula lista para pegar, explicada y con ejemplo.','excel, planilla, fórmulas',
+`Necesito una fórmula de {{programa de planillas}} para: {{necesidad}}.
+
+Mis columnas son: {{columnas}}.
+
+Dame la fórmula lista para pegar, explica cómo funciona parte por parte, un ejemplo con datos ficticios y una alternativa más simple si existe. Avísame si la versión del programa afecta la solución.`),
+
+P('ana-03','Análisis','Análisis FODA','Cuatro cuadrantes específicos, cruzados y con acciones.','foda, estrategia, negocio',
+`Realiza un análisis FODA de {{proyecto o negocio}} en el contexto de {{contexto}}.
+
+Para cada cuadrante da 4 puntos específicos (no genéricos). Luego cruza los cuadrantes: qué fortalezas aprovechan oportunidades y qué debilidades exponen a amenazas. Cierra con 3 acciones prioritarias.`),
+
+P('ana-04','Análisis','Informe de investigación sobre un tema','Estado de la cuestión, posturas y qué verificar en fuentes.','investigación, informe, fuentes',
+`Prepara un informe de investigación sobre {{tema}} para {{público}}.
+
+Estructura: contexto, estado actual, posturas principales y sus argumentos, puntos de desacuerdo entre especialistas, vacíos de conocimiento y preguntas para profundizar.
+
+Distingue entre lo establecido y lo discutido, y marca lo que debería verificarse en fuentes primarias porque podrías estar equivocado o desactualizado.`),
+
+P('ana-05','Análisis','Evaluar un argumento','Reconstruye su versión más fuerte y luego busca sus puntos débiles.','argumento, falacias, pensamiento crítico',
+`Evalúa el siguiente argumento de forma rigurosa. Primero reconstruye su mejor versión (la más fuerte posible); luego identifica premisas débiles, falacias, evidencia faltante y explicaciones alternativas.
+
+Termina indicando qué evidencia haría cambiar de opinión a cada postura.
+
+Argumento:
+{{argumento}}`),
+
+P('ana-06','Análisis','Diseñar una encuesta','Preguntas neutras, ordenadas y vinculadas a decisiones.','encuesta, cuestionario, investigación',
+`Diseña una encuesta para averiguar {{objetivo}} en {{población}}.
+
+Incluye entre 10 y 12 preguntas (cerradas y abiertas), evita las que induzcan la respuesta y ordénalas de lo general a lo específico. Explica qué decisión permitiría tomar cada bloque y cómo pensarías analizar los resultados.`),
+
+P('ana-07','Análisis','Extraer datos estructurados de un texto','Tabla, CSV o JSON a partir de texto libre, sin inventar.','extracción, tabla, json',
+`Extrae del siguiente texto la información de {{qué extraer}} y devuélvela como {{formato}} (por ejemplo: tabla en Markdown, lista JSON o CSV). Usa exactamente estos campos: {{campos}}.
+
+Si un dato no aparece, escribe «no consta» en lugar de inventarlo.
+
+Texto:
+{{texto}}`),
+
+/* ---------- Marketing ---------- */
+P('mkt-01','Marketing','Propuesta de valor y cliente ideal','Perfil, diferenciales y cinco mensajes para comunicar.','propuesta de valor, cliente, posicionamiento',
+`Ayúdame a definir la propuesta de valor de {{producto o servicio}}.
+
+Cliente ideal: {{cliente}}.
+Problema que resuelve: {{problema}}.
+Alternativas o competencia: {{alternativas}}.
+
+Entrega: perfil del cliente (necesidades, miedos, objeciones), propuesta de valor en una frase, tres diferenciales verificables y 5 mensajes distintos para comunicarla. Marca qué datos debería validar con clientes reales.`),
+
+P('mkt-02','Marketing','Calendario de contenidos','Plan de publicaciones con formato, idea y llamado a la acción.','redes sociales, contenido, calendario',
+`Crea un calendario de contenidos para {{red social o canal}} durante {{semanas}} semanas para {{marca o proyecto}}.
+
+Público: {{público}}. Objetivo: {{objetivo}}. Frecuencia: {{publicaciones por semana}} por semana.
+
+Para cada publicación indica: fecha tentativa, formato, idea central, texto de apertura y llamado a la acción. Alterna contenido útil, de confianza y de promoción en proporción 60/25/15.`),
+
+P('mkt-03','Marketing','Descripción de producto','Beneficios antes que características, sin inventar datos.','producto, tienda, ventas',
+`Escribe la descripción de producto de {{producto}} para {{canal de venta}}.
+
+Características: {{características}}.
+Público: {{público}}.
+Tono: {{tono}}.
+
+Incluye: título con palabra clave, 3 beneficios (no solo características), detalle técnico en viñetas y una frase de cierre. No inventes especificaciones ni garantías que no te di.`),
+
+P('mkt-04','Marketing','Primer contacto y seguimiento','Mensaje breve, sin tono de vendedor, más un recordatorio.','prospección, ventas, mensaje',
+`Redacta un mensaje de primer contacto para {{perfil del destinatario}} ofreciendo {{oferta}} por {{canal}}.
+
+Máximo 90 palabras, sin lenguaje de vendedor, con una referencia personalizada, un beneficio concreto y una pregunta fácil de responder. Dame además un mensaje de seguimiento para enviar a los {{días}} días si no responde.`),
+
+P('mkt-05','Marketing','Responder una reseña','Respuesta cordial y concreta, positiva o negativa.','reseñas, atención al cliente, reputación',
+`Responde a esta reseña de un cliente en nombre de {{negocio}}:
+
+{{reseña}}
+
+Si es negativa: agradece, reconoce el problema sin ponerte a la defensiva, ofrece una solución concreta y lleva la conversación a un canal privado. Si es positiva: personaliza el agradecimiento.
+
+Máximo 80 palabras; tono {{tono}}.`),
+
+P('mkt-06','Marketing','Guion de video corto','Gancho, desarrollo y cierre, con texto en pantalla y planos.','video, guion, reels',
+`Escribe el guion de un video de {{duración}} segundos para {{plataforma}} sobre {{tema}}. Público: {{público}}.
+
+Estructura: gancho en los primeros 3 segundos, desarrollo y cierre con llamado a la acción. Preséntalo en dos columnas: lo que se dice y el texto en pantalla con sugerencias de plano.`),
+
+/* ---------- Docencia ---------- */
+P('doc-01','Docencia','Secuencia didáctica','Clases con inicio, desarrollo, cierre y evaluación.','planificación, clases, secuencia',
+`Diseña una secuencia didáctica de {{cantidad}} clases de {{duración}} minutos sobre {{contenido}} para {{grado o año}}.
+
+En cada clase incluye: objetivos de aprendizaje, saberes previos a explorar, actividad de inicio, desarrollo, cierre y evaluación. Agrega materiales de bajo costo y adaptaciones para estudiantes con distintos ritmos.
+
+Si conoces el diseño curricular de {{jurisdicción}}, relaciónalo, pero indícame que debo verificar los contenidos con el documento oficial.`),
+
+P('doc-02','Docencia','Rúbrica de evaluación','Cuatro niveles, criterios observables y versión para estudiantes.','rúbrica, evaluación, criterios',
+`Crea una rúbrica de evaluación para {{actividad o producción}} de {{grado o año}}.
+
+Usa 4 niveles de desempeño (inicial, en proceso, logrado, destacado) y entre 4 y 5 criterios observables. Redacta los descriptores en lenguaje claro y positivo, sin comparar estudiantes entre sí. Agrega una versión resumida que los alumnos puedan leer.`),
+
+P('doc-03','Docencia','Actividades lúdicas sin tecnología','Tres juegos para enseñar un contenido, con reglas y variantes.','juegos, actividades, aula',
+`Propón 3 actividades lúdicas para enseñar {{contenido}} a estudiantes de {{grado o año}} en {{tiempo}} minutos.
+
+Para cada una: reglas, materiales simples, cómo se evidencia que aprendieron y una variante para quienes terminan antes. Que no requieran tecnología.`),
+
+P('doc-04','Docencia','Adaptar un texto a un grado','Vocabulario accesible, glosario y preguntas de comprensión.','adaptar, lectura, comprensión',
+`Adapta el siguiente texto para estudiantes de {{grado o año}}: vocabulario accesible, oraciones cortas y ejemplos cercanos a su vida cotidiana, sin perder rigor.
+
+Al final agrega un glosario de 5 palabras, 3 preguntas de comprensión (literal, inferencial y crítica) y una actividad breve de producción.
+
+Texto:
+{{texto}}`),
+
+P('doc-05','Docencia','Comunicado a las familias','Mensaje cordial, breve y con un pedido claro.','familias, comunicado, escuela',
+`Redacta un comunicado para las familias sobre {{asunto}}.
+
+Debe ser claro, cordial y breve (máximo 150 palabras), indicar qué se pide a las familias y para cuándo, y evitar tecnicismos. Cierra con un contacto: {{contacto}}.`),
+
+P('doc-06','Docencia','Evaluación escrita con clave de corrección','Ejercicios graduados, puntajes y errores frecuentes.','examen, evaluación, corrección',
+`Elabora una evaluación escrita de {{contenido}} para {{grado o año}} con {{cantidad}} ejercicios de dificultad creciente: comprensión, aplicación y resolución de problemas.
+
+Indica el puntaje de cada ejercicio, una clave de corrección con las respuestas esperadas y los errores más frecuentes que podrías encontrar al corregir.`),
+
+P('doc-07','Docencia','Devolución formativa','Dos logros, una mejora concreta y el siguiente paso.','devolución, feedback, estudiantes',
+`Escribe una devolución formativa para este trabajo de un estudiante de {{grado o año}}: reconoce dos logros concretos, señala un aspecto a mejorar con un ejemplo de cómo hacerlo y propone el siguiente paso.
+
+Tono cálido y exigente a la vez, máximo 100 palabras.
+
+Trabajo:
+{{trabajo}}`),
+
+/* ---------- Creatividad ---------- */
+P('cre-01','Creatividad','Lluvia de ideas con restricciones','Ideas obvias, inesperadas y descabelladas, y cómo probar las mejores.','ideas, brainstorming, innovación',
+`Necesito ideas para {{desafío}}. Restricciones: {{restricciones}}.
+
+Genera 15 ideas en tres grupos: obvias, inesperadas y descabelladas. Para las 3 mejores, explica cómo se llevarían a la práctica en una semana y con qué recurso mínimo. No repitas ideas.`),
+
+P('cre-02','Creatividad','Ficha de personaje','Un personaje con deseo, miedo, contradicción y una escena breve.','personaje, narrativa, ficción',
+`Crea una ficha de personaje para una historia de {{género}}.
+
+Incluye: nombre, edad, apariencia en tres rasgos, voz y modo de hablar, deseo consciente, miedo profundo, contradicción interna, secreto y relación con {{otro personaje}}.
+
+Cierra con una escena breve (100 palabras) que lo muestre en acción sin explicar cómo es.`),
+
+P('cre-03','Creatividad','Escena con restricciones','Escena que muestra en lugar de explicar y termina con una imagen.','escritura creativa, escena, narrativa',
+`Escribe una escena de {{palabras}} palabras en la que {{situación}}.
+
+Restricciones: punto de vista {{punto de vista}}, tono {{tono}}, sin explicar las emociones de forma directa (muéstralas con acciones y detalles) y debe terminar con una imagen, no con una moraleja.
+
+Después de la escena, dame dos alternativas para el final.`),
+
+P('cre-04','Creatividad','Cuento infantil para leer en voz alta','Con repeticiones, final esperanzador y preguntas para conversar.','cuento, niños, lectura',
+`Escribe un cuento corto para niños de {{edad}} años sobre {{tema}}, con un protagonista llamado {{nombre}}.
+
+Debe tener un problema claro, tres intentos de solución, un final esperanzador y repeticiones que inviten a leer en voz alta. Sin moraleja explícita. Extensión: unas {{palabras}} palabras.
+
+Al final agrega 3 preguntas para conversar después de leer.`),
+
+P('cre-05','Creatividad','Nombres para un proyecto','Veinte opciones agrupadas por estilo, con los cinco mejores explicados.','nombres, marca, branding',
+`Propón 20 nombres para {{proyecto}} (público: {{público}}).
+
+Agrúpalos en cuatro estilos: descriptivos, evocadores, inventados y con juego de palabras. Evita nombres que ya sean marcas muy conocidas. Para los 5 mejores explica el significado y aclara que conviene verificar la disponibilidad de dominio y de registro.`),
+
+/* ---------- Imágenes ---------- */
+P('img-01','Imágenes','Fotografía realista','Plantilla para generadores de imágenes con cámara, luz y composición.','foto, realista, cámara',
+`Fotografía de {{sujeto}} en {{escenario}}, {{momento del día}}, lente de {{distancia focal}} mm, profundidad de campo baja, iluminación {{tipo de luz}}, composición {{composición}}, paleta de colores {{paleta}}, texturas y materiales realistas, alta resolución, sin texto ni marcas de agua.`),
+
+P('img-02','Imágenes','Ilustración con estilo definido','Escena ilustrada con paleta limitada y espacio para texto.','ilustración, estilo, paleta',
+`Ilustración de {{escena}} en estilo {{estilo}} (por ejemplo acuarela, vectorial plana, grabado o cómic). Paleta limitada de {{colores}}, trazos {{tipo de trazo}}, fondo {{fondo}}, composición centrada con espacio libre arriba para colocar texto después. Sin texto en la imagen.`),
+
+P('img-03','Imágenes','Concepto de logotipo','Símbolo simple que funcione en tamaño pequeño.','logo, identidad, diseño',
+`Concepto de logotipo para {{nombre}}, del rubro {{rubro}}. Estilo {{estilo}}, formas simples y reconocibles incluso en tamaño pequeño, máximo {{cantidad de colores}} colores, fondo liso, sin degradados complejos. Símbolo inspirado en {{idea o símbolo}}. Vista frontal, centrado. Sin texto adicional.`),
+
+P('img-04','Imágenes','Hoja de personaje consistente','Mismo personaje en varias vistas y expresiones.','personaje, consistencia, vistas',
+`Hoja de personaje de {{personaje}}: {{descripción física y vestimenta}}.
+
+Muestra el mismo personaje en vista frontal, de perfil y de espaldas, y con tres expresiones (alegre, sorprendido, preocupado). Fondo blanco liso, estilo {{estilo}}, proporciones y colores idénticos en todas las vistas.`),
+
+P('img-05','Imágenes','Convertir una idea en prompt de imagen','Pídele a la IA que te escriba el prompt para el generador.','prompt de imagen, ideas, variantes',
+`Quiero generar una imagen con IA. Mi idea: {{idea}}.
+
+Conviértela en un prompt detallado para un generador de imágenes: sujeto, escena, estilo, iluminación, composición, paleta de colores y cámara si corresponde. Dame 3 variantes (realista, ilustrada y conceptual) y una lista corta de cosas a evitar para prevenir errores típicos (manos, texto, proporciones).`),
+
+/* ---------- Meta-prompts ---------- */
+P('met-01','Meta-prompts','Mejorar mi prompt','La IA detecta ambigüedades y lo reescribe con estructura.','mejorar, ingeniería de prompts, claridad',
+`Quiero que actúes como ingeniero de prompts. Analiza el siguiente prompt: detecta ambigüedades, información faltante y riesgos de respuestas pobres. Luego reescríbelo de forma clara, con rol, contexto, tarea, formato de salida y restricciones.
+
+Finalmente dime qué cambiaste y por qué.
+
+Prompt original:
+{{prompt}}`),
+
+P('met-02','Meta-prompts','Plantilla completa de prompt','Rol, contexto, tarea, formato y criterio de calidad.','plantilla, estructura, base',
+`Rol: {{rol}}
+Contexto: {{contexto}}
+Tarea: {{tarea}}
+Público de la respuesta: {{público}}
+Formato de salida: {{formato}}
+Restricciones: {{restricciones}}
+Criterio de calidad: la respuesta debe {{criterio}}.
+
+Si falta información importante, hazme preguntas antes de responder.`),
+
+P('met-03','Meta-prompts','Preguntar antes de responder','Evita suposiciones: la IA primero te hace preguntas.','preguntas, contexto, precisión',
+`Antes de responder, hazme las preguntas que necesites para entender bien mi situación (máximo 7, numeradas, de la más a la menos importante). No propongas soluciones hasta que te responda.
+
+Mi pedido es: {{pedido}}`),
+
+P('met-04','Meta-prompts','Autocrítica de la respuesta anterior','Pide que revise y corrija lo que acaba de decir.','revisión, errores, calidad',
+`Revisa tu respuesta anterior como un crítico exigente: identifica errores posibles, afirmaciones que no puedes respaldar, supuestos que hiciste y partes que podrían confundir.
+
+Luego entrega una versión corregida y marca claramente qué cambió. Si algo no lo sabes con certeza, dilo.`),
+
+P('met-05','Meta-prompts','Respuesta con nivel de confianza','Separa lo que sabe de lo que infiere y qué conviene verificar.','confianza, verificación, honestidad',
+`Responde a lo siguiente indicando tu nivel de confianza (alto, medio o bajo) en cada afirmación importante y qué debería verificar yo en una fuente confiable. Separa lo que sabes de lo que estás infiriendo.
+
+Pregunta: {{pregunta}}`)
+
+];
+
+/* ================= Utilidades ================= */
+var $=function(s,r){return (r||document).querySelector(s);};
+function el(tag,props){
+  var n=document.createElement(tag);
+  if(props){for(var k in props){
+    var v=props[k];
+    if(v==null||v===false)continue;
+    if(k==='class')n.className=v;
+    else if(k==='style')n.style.cssText=v;
+    else if(k.slice(0,2)==='on')n.addEventListener(k.slice(2),v);
+    else n.setAttribute(k,v===true?'':v);
+  }}
+  for(var i=2;i<arguments.length;i++){
+    var kids=[].concat(arguments[i]);
+    for(var j=0;j<kids.length;j++){
+      var c=kids[j];
+      if(c==null||c===false)continue;
+      n.append(c.nodeType?c:document.createTextNode(String(c)));
+    }
+  }
+  return n;
+}
+function norm(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
+function newId(){return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function meta(c){return CATS[c]||{h:hash(c)%360,i:'🏷️'};}
+
+var store={
+  ok:true,
+  get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){this.ok=false;return false;}}
+};
+
+var VAR_RE=/\{\{\s*([^{}\n\|]+?)(?:\|([^{}\n]*?))?\s*\}\}/g;
+function cleanVarName(s){return String(s||'').trim();}
+function varsOf(text){
+  var out=[],seen={};
+  for(var m of text.matchAll(VAR_RE)){var n=cleanVarName(m[1]);if(n&&!seen[n]){seen[n]=1;out.push(n);}}
+  return out;
+}
+function defaultsOf(text){
+  var map={};
+  for(var m of text.matchAll(VAR_RE)){var n=cleanVarName(m[1]);var d=cleanVarName(m[2]||'');if(n&&d&&!(n in map))map[n]=d;}
+  return map;
+}
+function fill(text,vals){
+  return text.replace(VAR_RE,function(m,raw,rawDef){
+    var k=cleanVarName(raw);var def=cleanVarName(rawDef||'');
+    if(vals&&Object.prototype.hasOwnProperty.call(vals,k)&&vals[k])return vals[k];
+    if(vals&&Object.prototype.hasOwnProperty.call(vals,k)&&vals[k]==='')return '{{'+k+'}}';
+    if(def)return def;
+    return m;
+  });
+}
+var SUGGEST={
+  tono:['Formal','Amable','Directo','Cercano','Profesional','Divertido'],
+  publico:['Equipo','Clientes','Estudiantes','Jefes','Público general','Familia'],
+  longitud:['Breve','Media','Larga','100 palabras','200 palabras'],
+  destinatario:['Jefe','Cliente','Profesor','Equipo','Familia'],
+  'tipo de pieza':['Email','Artículo','Post','Informe','Mensaje'],
+  palabras:['100','200','300'],
+  edad:['8','10','12','15'],
+  estilo:['Realista','Ilustración','Minimalista','Fotográfico'],
+  formato:['Lista','Tabla','Párrafos','Viñetas'],
+  contexto:['Trabajo','Escuela','Casa','Proyecto personal'],
+  objetivo:['Informar','Convencer','Pedir ayuda','Organizar']
+};
+
+/* ================= Estado ================= */
+function cleanPrompt(o){
+  if(!o||typeof o!=='object')return null;
+  var s=function(v,n){return typeof v==='string'?v.slice(0,n):'';};
+  var title=s(o.title,120).trim(),text=s(o.text,20000).trim();
+  if(!title||!text)return null;
+  var cat=s(o.cat,40).trim().replace(/^@+/,'')||'Personal';
+  var tags=Array.isArray(o.tags)?o.tags.map(function(t){return s(t,30).trim();}).filter(Boolean).slice(0,8):[];
+  var id=(typeof o.id==='string'&&/^[\w-]{1,40}$/.test(o.id))?o.id:newId();
+  return {id:id,cat:cat,title:title,desc:s(o.desc,200).trim(),tags:tags,text:text};
+}
+var storedUser=store.get('bp_user',[]);
+var user=(Array.isArray(storedUser)?storedUser:[]).map(cleanPrompt).filter(Boolean);
+var storedFavs=store.get('bp_favs',[]);
+var favs=new Set(Array.isArray(storedFavs)?storedFavs.filter(function(x){return typeof x==='string';}):[]);
+var state={cat:'',q:'',sort:'orig',onlyFav:false,onlyOwn:false,tag:'',collection:'',trash:false,view:'cards'};
+var LIST=[],current=null,vals={},editingId=null,pendingImport=null,lastDeleted=null,undoTimer=null;
+var storedView=store.get('bp_view','cards');
+if(storedView==='compact'||storedView==='cards')state.view=storedView;
+var storedCols=store.get('bp_cols',[]);
+var cols=Array.isArray(storedCols)?storedCols.filter(function(c){return c&&typeof c.id==='string'&&typeof c.name==='string'&&Array.isArray(c.ids);}):[];
+var storedTrash=store.get('bp_trash',[]);
+var trashList=Array.isArray(storedTrash)?storedTrash.filter(function(t){return t&&t.prompt&&t.deletedAt;}):[];
+var TRASH_DAYS=30;
+trashList=trashList.filter(function(t){return (Date.now()-t.deletedAt)<TRASH_DAYS*24*60*60*1000;});
+function saveCols(){store.set('bp_cols',cols);}
+function saveTrash(){store.set('bp_trash',trashList);}
+function saveView(){store.set('bp_view',state.view);}
+function newColId(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function createCol(name){
+  name=String(name||'').trim().slice(0,40);if(!name)return null;
+  var ex=cols.find(function(c){return norm(c.name)===norm(name);});if(ex)return ex;
+  var c={id:newColId(),name:name,ids:[]};cols.push(c);saveCols();return c;
+}
+function getCol(id){return cols.find(function(c){return c.id===id;});}
+function addToCol(colId,promptId){var c=getCol(colId);if(!c)return false;if(c.ids.indexOf(promptId)<0){c.ids.push(promptId);saveCols();}return true;}
+function removeFromCol(colId,promptId){var c=getCol(colId);if(!c)return;c.ids=c.ids.filter(function(x){return x!==promptId;});saveCols();}
+function cleanColsForDeleted(promptId){cols.forEach(function(c){c.ids=c.ids.filter(function(x){return x!==promptId;});});saveCols();}
+function clearAllFilters(){state.cat='';state.q='';var qEl=$('#q');if(qEl)qEl.value='';state.onlyFav=false;state.onlyOwn=false;state.tag='';state.collection='';state.trash=false;}
+function showUndoBar(title){
+  var bar=$('#undoBar');if(!bar)return;
+  $('#undoMsg').textContent='«'+title+'» va a la papelera.';
+  bar.hidden=false;clearTimeout(undoTimer);undoTimer=setTimeout(hideUndoBar,9000);
+}
+function hideUndoBar(){var bar=$('#undoBar');if(bar)bar.hidden=true;clearTimeout(undoTimer);}
+function moveToTrash(p){
+  var copy={id:p.id,cat:p.cat,title:p.title,desc:p.desc,tags:(p.tags||[]).slice(),text:p.text};
+  var colIds=cols.filter(function(c){return c.ids.indexOf(p.id)>=0;}).map(function(c){return c.id;});
+  var item={prompt:copy,deletedAt:Date.now(),wasFav:favs.has(p.id),draft:drafts[p.id]?Object.assign({},drafts[p.id]):null,uses:uses[p.id]||0,colIds:colIds};
+  trashList.unshift(item);saveTrash();
+  user=user.filter(function(u){return u.id!==p.id;});
+  favs.delete(p.id);saveUser();saveFavs();
+  delete drafts[p.id];saveDrafts();
+  delete uses[p.id];saveUses();
+  recent=recent.filter(function(x){return x!==p.id;});saveRecent();
+  cleanColsForDeleted(p.id);
+  lastDeleted=item;
+  showUndoBar(p.title);
+  refreshAll();
+}
+function restoreFromTrash(item){
+  var p=cleanPrompt(item.prompt);if(!p){toast('No se pudo restaurar');return;}
+  if(user.some(function(u){return u.id===p.id;})||BUILTIN.some(function(b){return b.id===p.id;}))p.id=newId();
+  user.push(p);saveUser();
+  if(item.wasFav){favs.add(p.id);saveFavs();}
+  if(item.draft){drafts[p.id]=item.draft;saveDrafts();}
+  if(item.uses){uses[p.id]=item.uses;saveUses();}
+  if(item.colIds){item.colIds.forEach(function(cid){var c=getCol(cid);if(c&&c.ids.indexOf(p.id)<0)c.ids.push(p.id);});saveCols();}
+  trashList=trashList.filter(function(t){return t!==item;});saveTrash();
+  hideUndoBar();refreshAll();toast('Prompt restaurado');
+}
+var EXAMPLES={
+  texto:'El informe muestra que las ventas subieron 12% en el último trimestre y queremos explicarle el resultado al equipo.',
+  mensaje:'Hola, ¿podés confirmarme si la reunión del viernes sigue en pie? Gracias.',
+  tema:'La historia de la radio en Argentina',
+  publico:'Equipo de ventas',
+  tono:'Amable y directo',
+  longitud:'Breve',
+  destinatario:'Mi jefe',
+  objetivo:'Informar el avance del proyecto sin rodeos',
+  contexto:'Trabajo, reunión semanal del equipo',
+  palabras:'200',
+  edad:'10',
+  estilo:'Realista',
+  formato:'Lista',
+  'tipo de pieza':'Email',
+  codigo:'function sumar(a,b){ return a+b; }',
+  error:'TypeError: Cannot read properties of undefined',
+  datos:'Ventas por mes: enero 120, febrero 135, marzo 98',
+  prompt:'Resumí este texto para un equipo de trabajo',
+  pregunta:'¿Cómo funciona la fotosíntesis?',
+  pedido:'Necesito un resumen claro para presentar mañana',
+  idea:'Un taller para aprender a contar cuentos en la escuela',
+  problema:'El equipo tarda mucho en responder los mensajes de clientes',
+  trabajo:'Informe mensual de ventas',
+  descripcion:'Una cafetería tranquila, con luz cálida y mesas de madera',
+  escena:'Una plaza al atardecer, con niños jugando y música de fondo',
+  personaje:'Marta, 35 años, docente, usa anteojos y campera verde',
+  historia:'Un chico encuentra una llave vieja en el patio de la escuela',
+  titulo:'Cómo organizar tu semana sin estrés',
+  nombre:'Lucía',
+  empresa:'Una librería de barrio',
+  producto:'Cuaderno de notas con tapas de cartón reciclado',
+  cliente:'Dueña de una tienda de ropa',
+  equipo:'Equipo de 5 personas de marketing',
+  audiencia:'Estudiantes de secundaria',
+  canal:'Instagram',
+  fecha:'Viernes 20 de junio',
+  lugar:'Salón de la escuela',
+  tarea:'Preparar la presentación del proyecto',
+  criterio:'Que se entienda en 5 minutos y tenga un ejemplo concreto',
+  restriccion:'Sin palabras difíciles y sin más de 200 palabras',
+  rol:'Docente de Lengua',
+  habilidad:'Escribir un cuento corto',
+  nivel:'Principiante',
+  idioma:'Español rioplatense',
+  plazo:'Una semana'
+};
+function exampleFor(k){var n=norm(k);return EXAMPLES[n]||('Ejemplo de '+k);}
+function fillExample(){
+  var p=byId(current);if(!p)return;
+  var filled=0;
+  p.vars.forEach(function(k){if(!vals[k]){vals[k]=exampleFor(k);filled++;}});
+  if(!filled){toast('Ya tenés todos los campos completos');return;}
+  drafts[current]=Object.assign({},vals);saveDrafts();
+  buildFields(p);updateDraftLabel();updatePreview();
+  toast('Ejemplo cargado. Cambiá los datos por los tuyos.');
+}
+var storedDrafts=store.get('bp_drafts',{});
+var drafts=(storedDrafts&&typeof storedDrafts==='object')?storedDrafts:{};
+var storedRecent=store.get('bp_recent',[]);
+var recent=Array.isArray(storedRecent)?storedRecent:[];
+var storedUses=store.get('bp_uses',{});
+var uses=(storedUses&&typeof storedUses==='object')?storedUses:{};
+function saveDrafts(){store.set('bp_drafts',drafts);}
+function saveRecent(){store.set('bp_recent',recent);}
+function saveUses(){store.set('bp_uses',uses);}
+function recordUse(id){
+  if(!id)return;
+  uses[id]=(uses[id]||0)+1;saveUses();
+  recent=recent.filter(function(x){return x!==id;});
+  recent.unshift(id);recent=recent.slice(0,6);saveRecent();
+  renderRecent();
+}
+function renderRecent(){
+  var wrap=$('#recentWrap');if(!wrap)return;
+  var items=recent.map(function(id){return byId(id);}).filter(Boolean);
+  if(!items.length){wrap.hidden=true;return;}
+  wrap.hidden=false;
+  var listEl=$('#recentList');
+  listEl.replaceChildren.apply(listEl,items.map(function(p){
+    return el('div',{class:'recent-item'},
+      el('span',{title:p.title},p.title),
+      el('button',{class:'btn',type:'button',onclick:function(){openView(p.id);}},'Abrir'),
+      el('button',{class:'btn primary',type:'button',onclick:async function(){
+        var ok=await copyText(fill(p.text,drafts[p.id]||{}));
+        if(ok){recordUse(p.id);render();toast('Prompt copiado');}else toast('No se pudo copiar');
+      }},'Copiar')
+    );
+  }));
+}
+function sorprendeme(){
+  var list=visible();
+  if(!list.length)list=LIST;
+  if(!list.length){toast('No hay prompts para mostrar');return;}
+  var p=list[Math.floor(Math.random()*list.length)];
+  if(p)openView(p.id);
+}
+function updateDraftLabel(){
+  var d=$('#vDraft');if(!d)return;
+  var has=drafts[current]&&Object.keys(drafts[current]).some(function(k){return drafts[current][k];});
+  d.textContent=has?'Borrador guardado':'';
+}
+
+function rebuild(){
+  LIST=BUILTIN.concat(user.map(function(u){return Object.assign({},u,{own:true});})).map(function(p){
+    p.vars=varsOf(p.text);
+    p._ix=norm([p.title,p.desc,p.cat,p.tags.join(' '),p.text].join(' '));
+    return p;
+  });
+}
+function byId(id){return LIST.find(function(p){return p.id===id;});}
+function catList(){
+  var out=Object.keys(CATS);
+  LIST.forEach(function(p){if(out.indexOf(p.cat)<0)out.push(p.cat);});
+  return out;
+}
+function saveUser(){if(!store.set('bp_user',user))toast('No se pudo guardar en este navegador');}
+function saveFavs(){store.set('bp_favs',Array.from(favs));}
+
+/* ================= Portapapeles y avisos ================= */
+async function copyText(t){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true;}}catch(e){}
+  var host=document.querySelector('dialog[open]')||document.body;
+  var ta=el('textarea',{readonly:true,'aria-hidden':'true',style:'position:fixed;top:0;left:0;opacity:0;width:1px;height:1px'});
+  ta.value=t;host.append(ta);ta.focus();ta.select();ta.setSelectionRange(0,t.length);
+  var ok=false;try{ok=document.execCommand('copy');}catch(e){}
+  ta.remove();return ok;
+}
+var toastTimer;
+function toast(msg){
+  var t=$('#toast');
+  (document.querySelector('dialog[open]')||document.body).append(t);
+  t.textContent=msg;t.classList.add('on');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('on');},2300);
+}
+
+/* ================= Filtrado ================= */
+function visible(){
+  var terms=norm(state.q).split(/\s+/).filter(Boolean);
+  var list=LIST.filter(function(p){
+    if(state.onlyFav&&!favs.has(p.id))return false;
+    if(state.onlyOwn&&!p.own)return false;
+    if(state.collection){var cc=getCol(state.collection);if(!cc||cc.ids.indexOf(p.id)<0)return false;}
+    if(state.tag&&p.tags.indexOf(state.tag)<0)return false;
+    if(state.cat&&p.cat!==state.cat)return false;
+    return terms.every(function(t){return p._ix.indexOf(t)>=0;});
+  });
+  if(state.sort==='az')list.sort(function(a,b){return a.title.localeCompare(b.title,'es');});
+  else if(state.sort==='fav')list.sort(function(a,b){return (favs.has(b.id)?1:0)-(favs.has(a.id)?1:0);});
+  else if(state.sort==='uses')list.sort(function(a,b){return (uses[b.id]||0)-(uses[a.id]||0);});
+  else if(state.sort==='new'){
+    var pos={};LIST.forEach(function(pp,ii){pos[pp.id]=ii;});
+    list.sort(function(a,b){
+      if(a.own&&b.own)return pos[b.id]-pos[a.id];
+      if(a.own&&!b.own)return -1;
+      if(!a.own&&b.own)return 1;
+      return 0;
+    });
+  }
+  return list;
+}
+
+/* ================= Render ================= */
+function chip(cat){
+  var m=meta(cat);
+  return el('span',{class:'chip',style:'--h:'+m.h},el('span',{'aria-hidden':'true'},m.i),cat);
+}
+function paintStar(b){
+  var on=favs.has(b.dataset.id);
+  b.classList.toggle('on',on);
+  b.setAttribute('aria-pressed',on?'true':'false');
+  if(b.id==='vFav'){b.textContent=(on?'★ ':'☆ ')+'Favorito';}
+  else{b.textContent=on?'★':'☆';b.setAttribute('aria-label',on?'Quitar de favoritos':'Marcar como favorito');}
+}
+function starBtn(id){
+  var b=el('button',{class:'star',type:'button','data-id':id,onclick:function(e){e.stopPropagation();toggleFav(id);}});
+  paintStar(b);return b;
+}
+function toggleFav(id){
+  if(favs.has(id))favs.delete(id);else favs.add(id);
+  saveFavs();
+  document.querySelectorAll('.star[data-id], #vFav').forEach(paintStar);
+  buildNav();
+  if(state.onlyFav)render();
+}
+function card(p){
+  var n=p.vars.length;
+  var u=uses[p.id]||0;
+  var metaTxt=(n?(n+(n===1?' campo':' campos')):'Sin campos')+(u?(' · '+u+(u===1?' uso':' usos')):'');
+  var copyBtn=el('button',{class:n?'btn':'btn primary',type:'button',title:'Copiar sin abrir (usa tu borrador o el valor por defecto)',onclick:async function(){
+    var ok=await copyText(fill(p.text,drafts[p.id]||{}));
+    if(ok){recordUse(p.id);render();toast('Prompt copiado');}else toast('No se pudo copiar: ábrelo y selecciónalo');
+  }},'Copiar');
+  var footActions=n?el('div',{class:'actions'},copyBtn,el('button',{class:'btn primary',type:'button',onclick:function(){openView(p.id);}},'Completar')):el('div',{class:'actions'},copyBtn);
+  return el('article',{class:'card'},
+    el('div',{class:'card-top'},chip(p.cat),starBtn(p.id)),
+    el('h3',null,el('button',{class:'linklike',type:'button',onclick:function(){openView(p.id);}},p.title)),
+    el('p',{class:'desc'},p.desc),
+    el('p',{class:'snip','aria-hidden':'true'},p.text),
+    p.tags.length?el('div',{class:'tags'},p.tags.map(function(t){
+      return el('button',{class:'tag',type:'button',title:'Buscar «'+t+'»',onclick:function(){setQuery(t);}},'#'+t);
+    })):null,
+    el('div',{class:'card-foot'},
+      el('span',{class:'muted'},metaTxt),
+      footActions
+    )
+  );
+}
+function setQuery(t){state.tag=t;render();window.scrollTo({top:0});}
+function setTag(t){state.tag=t;render();window.scrollTo({top:0});}
+
+function navItems(){
+  var counts={};LIST.forEach(function(p){counts[p.cat]=(counts[p.cat]||0)+1;});
+  var items=[
+    {k:'',l:'Todos',i:'🗂️',n:LIST.length},
+    {k:'@fav',l:'Favoritos',i:'★',n:LIST.filter(function(p){return favs.has(p.id);}).length},
+    {k:'@own',l:'Mis prompts',i:'👤',n:LIST.filter(function(p){return p.own;}).length}
+  ];
+  catList().forEach(function(c){items.push({k:c,l:c,i:meta(c).i,n:counts[c]||0});});
+  return items;
+}
+function syncToolbarFilters(){
+  var bf=$('#bFavFilter');if(bf){bf.classList.toggle('on',!!state.onlyFav);bf.setAttribute('aria-pressed',state.onlyFav?'true':'false');}
+  var bo=$('#bOwnFilter');if(bo){bo.classList.toggle('on',!!state.onlyOwn);bo.setAttribute('aria-pressed',state.onlyOwn?'true':'false');}
+  var bv=$('#bView');if(bv){bv.textContent=state.view==='compact'?'Vista: Tarjetas':'Vista: Lista';}
+}
+function renderActiveFilters(){
+  var wrap=$('#activeFilters');if(!wrap)return;wrap.replaceChildren();
+  function addChip(label,clearFn){
+    wrap.append(el('span',{class:'fchip'},label,el('button',{type:'button','aria-label':'Quitar filtro '+label,onclick:function(){clearFn();syncToolbarFilters();render();}},'×')));
+  }
+  if(state.trash)addChip('Papelera',function(){state.trash=false;});
+  if(state.cat)addChip('Categoría: '+state.cat,function(){state.cat='';});
+  if(state.onlyFav)addChip('Favoritos',function(){state.onlyFav=false;});
+  if(state.onlyOwn)addChip('Mis prompts',function(){state.onlyOwn=false;});
+  if(state.tag)addChip('Etiqueta: #'+state.tag,function(){state.tag='';});
+  if(state.collection){var cc=getCol(state.collection);if(cc)addChip('Colección: '+cc.name,function(){state.collection='';});}
+  if(state.q)addChip('Búsqueda: '+state.q,function(){state.q='';var qEl=$('#q');if(qEl)qEl.value='';});
+  if(wrap.children.length){
+    wrap.append(el('button',{class:'btn ghost',type:'button',onclick:function(){clearAllFilters();syncToolbarFilters();render();}},'Limpiar todo'));
+  }
+}
+function trashCard(item){
+  var p=item.prompt;
+  var d=new Date(item.deletedAt);
+  var dateStr=d.toLocaleDateString('es-AR',{day:'2-digit',month:'short',year:'numeric'});
+  return el('article',{class:'card'},
+    el('div',{class:'card-top'},chip(p.cat),el('span',{class:'muted'},'Eliminado '+dateStr)),
+    el('h3',null,p.title),
+    el('p',{class:'desc'},p.desc||''),
+    el('p',{class:'snip','aria-hidden':'true'},p.text||''),
+    el('div',{class:'card-foot'},
+      el('span',{class:'muted'},'En papelera 30 días'),
+      el('div',{class:'actions'},
+        el('button',{class:'btn primary',type:'button',onclick:function(){restoreFromTrash(item);}},'Restaurar'),
+        el('button',{class:'btn danger',type:'button',onclick:function(){
+          if(!confirm('¿Eliminar para siempre «'+p.title+'»?'))return;
+          trashList=trashList.filter(function(t){return t!==item;});saveTrash();buildNav();render();toast('Eliminado para siempre');
+        }},'Eliminar para siempre')
+      )
+    )
+  );
+}
+function renderColsInView(){
+  var wrap=$('#vColsWrap');if(!wrap)return;
+  var p=byId(current);if(!p)return;
+  var chipsEl=$('#vColsChips');chipsEl.replaceChildren();
+  var containing=cols.filter(function(c){return c.ids.indexOf(p.id)>=0;});
+  if(!containing.length){chipsEl.append(el('span',{class:'muted'},'Todavía no está en ninguna colección.'));}
+  else{
+    containing.forEach(function(c){
+      chipsEl.append(el('span',{class:'fchip'},c.name,el('button',{type:'button','aria-label':'Quitar de '+c.name,onclick:function(){removeFromCol(c.id,p.id);renderColsInView();buildNav();toast('Quitado de «'+c.name+'»');}},'×')));
+    });
+  }
+  var sel=$('#vColSelect');sel.replaceChildren();
+  var notIn=cols.filter(function(c){return c.ids.indexOf(p.id)<0;});
+  if(!notIn.length){sel.append(el('option',{value:'',disabled:true},'No hay colecciones para agregar'));}
+  else{notIn.forEach(function(c){sel.append(el('option',{value:c.id},c.name));});}
+  var addBtn=$('#vColAdd');if(addBtn)addBtn.disabled=!notIn.length;
+}
+function buildNav(){
+  var nav=$('#cats');nav.replaceChildren();
+  navItems().forEach(function(it,idx){
+    var isActive=false;
+    if(it.k==='')isActive=state.cat===''&&!state.onlyFav&&!state.onlyOwn&&!state.collection&&!state.trash;
+    else if(it.k==='@fav')isActive=!!state.onlyFav;
+    else if(it.k==='@own')isActive=!!state.onlyOwn;
+    else isActive=state.cat===it.k&&!state.trash;
+    nav.append(el('button',{class:'navb',type:'button','data-k':it.k,'aria-current':isActive?'true':null,
+      onclick:function(){
+        if(it.k===''){clearAllFilters();}
+        else if(it.k==='@fav'){state.onlyFav=!state.onlyFav;state.trash=false;}
+        else if(it.k==='@own'){state.onlyOwn=!state.onlyOwn;state.trash=false;}
+        else{state.cat=it.k;state.trash=false;}
+        syncToolbarFilters();render();
+      }},
+      el('span',null,it.i+' '+it.l),el('span',{class:'cnt'},it.n)));
+    if(idx===2)nav.append(el('hr',{class:'sep'}));
+  });
+  nav.append(el('hr',{class:'sep'}));
+  nav.append(el('div',{style:'padding:.4rem .7rem .2rem;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)'},'Colecciones'));
+  if(!cols.length){
+    nav.append(el('div',{style:'padding:0 .7rem .4rem;font-size:.85rem;color:var(--muted)'},'Todavía no tenés colecciones.'));
+  }else{
+    cols.forEach(function(c){
+      var cnt=c.ids.filter(function(id){return !!byId(id);}).length;
+      nav.append(el('button',{class:'navb',type:'button','data-k':'col:'+c.id,'aria-current':state.collection===c.id&&!state.trash?'true':null,
+        onclick:function(){state.collection=c.id;state.trash=false;syncToolbarFilters();render();}},
+        el('span',null,'📁 '+c.name),el('span',{class:'cnt'},cnt)));
+    });
+  }
+  var newColInput=el('input',{class:'in',type:'text',placeholder:'Nueva colección…',maxlength:'40',autocomplete:'off',style:'margin:.2rem .7rem 0;width:calc(100% - 1.4rem);padding:.4rem .6rem;font-size:.85rem'});
+  var newColBtn=el('button',{class:'btn',type:'button',style:'margin:.4rem .7rem .2rem;width:calc(100% - 1.4rem)'},'Crear colección');
+  newColBtn.addEventListener('click',function(){
+    var nm=newColInput.value.trim();if(!nm){newColInput.focus();return;}
+    var c=createCol(nm);if(c){newColInput.value='';buildNav();render();toast('Colección «'+c.name+'» creada');}
+  });
+  newColInput.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();newColBtn.click();}});
+  nav.append(newColInput);nav.append(newColBtn);
+  nav.append(el('hr',{class:'sep'}));
+  nav.append(el('button',{class:'navb',type:'button','data-k':'@trash','aria-current':state.trash?'true':null,
+    onclick:function(){state.trash=!state.trash;if(state.trash){state.collection='';}render();}},
+    el('span',null,'🗑️ Papelera'),el('span',{class:'cnt'},trashList.length)));
+}
+function syncNav(){
+  document.querySelectorAll('.navb').forEach(function(b){
+    var k=b.dataset.k||'';
+    var active=false;
+    if(k==='')active=state.cat===''&&!state.onlyFav&&!state.onlyOwn&&!state.collection&&!state.trash;
+    else if(k==='@fav')active=!!state.onlyFav;
+    else if(k==='@own')active=!!state.onlyOwn;
+    else if(k==='@trash')active=!!state.trash;
+    else if(k.indexOf('col:')===0)active=state.collection===k.slice(4)&&!state.trash;
+    else active=state.cat===k&&!state.trash;
+    if(active)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+  });
+  syncToolbarFilters();
+}
+function render(){
+  syncNav();
+  renderRecent();
+  renderActiveFilters();
+  var grid=$('#grid');
+  grid.classList.toggle('compact',state.view==='compact');
+  var rw=$('#recentWrap');if(rw&&state.trash)rw.hidden=true;
+  if(state.trash){
+    var tlist=trashList.slice().sort(function(a,b){return b.deletedAt-a.deletedAt;});
+    if(!tlist.length){
+      grid.replaceChildren(el('div',{class:'empty'},el('strong',null,'Papelera vacía'),'Los prompts que elimines quedan acá 30 días.'));
+    }else{
+      grid.replaceChildren.apply(grid,tlist.map(trashCard));
+    }
+    var stT=$('#status');stT.replaceChildren();
+    stT.append('Papelera: '+tlist.length+' prompt'+(tlist.length===1?'':'s')+' · se borran solos a los 30 días');
+    if(tlist.length)stT.append(el('button',{class:'btn ghost',type:'button',onclick:function(){
+      if(!confirm('¿Vaciar toda la papelera?'))return;
+      trashList=[];saveTrash();buildNav();render();toast('Papelera vaciada');
+    }},'Vaciar papelera'));
+    return;
+  }
+  var list=visible();
+  if(!list.length){
+    var msg=state.onlyFav?'Aún no marcaste favoritos. Toca la estrella de cualquier prompt.'
+      :state.onlyOwn&&!state.q?'Todavía no creaste prompts propios. Usa «Nuevo prompt» o duplica uno del catálogo.'
+      :state.collection?'Esta colección todavía no tiene prompts. Abrí un prompt y agregalo.'
+      :'Prueba con otras palabras o limpia los filtros.';
+    grid.replaceChildren(el('div',{class:'empty'},el('strong',null,'No hay resultados'),msg));
+  }else{
+    grid.replaceChildren.apply(grid,list.map(card));
+  }
+  var st=$('#status');st.replaceChildren();
+  var filtered=!!(state.q||state.cat||state.onlyFav||state.onlyOwn||state.tag||state.collection);
+  st.append('Mostrando '+list.length+' de '+LIST.length+' prompts');
+  if(filtered)st.append(el('button',{class:'btn ghost',type:'button',onclick:function(){
+    clearAllFilters();syncToolbarFilters();render();}},'Limpiar filtros'));
+}
+function refreshAll(){
+  rebuild();
+  $('#total').textContent=LIST.length+' prompts en el catálogo.';
+  $('#catOptions').replaceChildren.apply($('#catOptions'),catList().map(function(c){return el('option',{value:c});}));
+  buildNav();render();
+}
+
+/* ================= Ver / completar ================= */
+var LONG_RE=/texto|código|datos|notas|error|mensaje|argumento|prompt|problema|descripci|esquema|trabajo|reseña|tareas|opciones|criterios|contexto|idea|necesidad|funcionalidad|situación|desafío|proyecto|escena/i;
+function missingCount(p){return p.vars.filter(function(k){return !vals[k];}).length;}
+function updatePreview(){
+  var p=byId(current);if(!p)return;
+  var nodes=[],last=0;
+  for(var m of p.text.matchAll(VAR_RE)){
+    if(m.index>last)nodes.push(document.createTextNode(p.text.slice(last,m.index)));
+    var k=cleanVarName(m[1]);
+    var v=vals[k];
+    nodes.push(v?el('mark',{class:'v filled'},v):el('mark',{class:'v empty'},'{{'+k+'}}'));
+    last=m.index+m[0].length;
+  }
+  if(last<p.text.length)nodes.push(document.createTextNode(p.text.slice(last)));
+  $('#vPreview').replaceChildren.apply($('#vPreview'),nodes);
+  var miss=missingCount(p);
+  $('#vMissing').textContent=p.vars.length?(miss?('Faltan '+miss+' de '+p.vars.length+' campos'):'Todos los campos completos'):'';
+}
+function initVals(p){
+  vals={};
+  var defs=defaultsOf(p.text);
+  var dr=drafts[p.id]||{};
+  p.vars.forEach(function(k){
+    if(Object.prototype.hasOwnProperty.call(dr,k))vals[k]=dr[k];
+    else if(defs[k])vals[k]=defs[k];
+  });
+}
+function buildFields(p){
+  var ff=$('#vFields');
+  ff.replaceChildren.apply(ff,p.vars.map(function(k,i){
+    var long=LONG_RE.test(k),fid='vf'+i;
+    var inp=long?el('textarea',{class:'in',id:fid,rows:'3',placeholder:k}):el('input',{class:'in',id:fid,type:'text',placeholder:k,autocomplete:'off'});
+    inp.value=vals[k]||'';
+    var sugList=SUGGEST[norm(k)]||null;
+    var sugWrap=null;
+    function refreshSug(){
+      if(!sugWrap)return;
+      sugWrap.querySelectorAll('button').forEach(function(bb){bb.classList.toggle('on',bb.textContent===vals[k]);});
+    }
+    inp.addEventListener('input',function(){vals[k]=inp.value.trim();drafts[current]=Object.assign({},vals);saveDrafts();updateDraftLabel();updatePreview();refreshSug();});
+    var top=el('div',{class:'field-top'},el('span',null,cap(k)),long?el('button',{class:'pegbtn',type:'button',title:'Pegar lo que copiaste',onclick:async function(){
+      try{
+        if(navigator.clipboard&&navigator.clipboard.readText){
+          var txt=await navigator.clipboard.readText();
+          if(txt){inp.value=txt;vals[k]=txt.trim();drafts[current]=Object.assign({},vals);saveDrafts();updateDraftLabel();updatePreview();refreshSug();toast('Pegado');return;}
+        }
+      }catch(e){}
+      inp.focus();toast('No se pudo pegar: pegá con Ctrl+V');
+    }},'Pegar'):null);
+    var label=el('label',{class:'f'+(long?' wide':''),for:fid},top,inp);
+    if(sugList&&sugList.length){
+      sugWrap=el('div',{class:'sug'});
+      sugList.forEach(function(s){
+        var b=el('button',{type:'button',onclick:function(){inp.value=s;vals[k]=s;drafts[current]=Object.assign({},vals);saveDrafts();updateDraftLabel();updatePreview();refreshSug();inp.focus();}},s);
+        if(vals[k]===s)b.classList.add('on');
+        sugWrap.append(b);
+      });
+      label.append(sugWrap);
+    }
+    return label;
+  }));
+}
+function openView(id){
+  var p=byId(id);if(!p)return;
+  current=id;initVals(p);
+  $('#vChip').replaceChildren(chip(p.cat));
+  $('#vTitle').textContent=p.title;
+  $('#vDesc').textContent=p.desc;$('#vDesc').hidden=!p.desc;
+  var tg=$('#vTags');tg.hidden=!p.tags.length;
+  tg.replaceChildren.apply(tg,p.tags.map(function(t){
+    return el('button',{class:'tag',type:'button',onclick:function(){$('#dlgView').close();setQuery(t);}},'#'+t);}));
+  var fw=$('#vFieldsWrap');fw.hidden=!p.vars.length;
+  buildFields(p);
+  $('#vCopy').textContent=p.vars.length?'Copiar prompt completo':'Copiar prompt';
+  $('#vCopyT').hidden=!p.vars.length;
+  var fav=$('#vFav');fav.dataset.id=id;paintStar(fav);
+  $('#vEdit').hidden=!p.own;$('#vDel').hidden=!p.own;
+  renderColsInView();
+  updateDraftLabel();
+  updatePreview();
+  $('#dlgView').showModal();
+  var first=$('#vFields input, #vFields textarea');
+  (first||$('#vCopy')).focus();
+  $('#dlgView .dlg-body').scrollTop=0;
+}
+
+/* ================= Crear / editar ================= */
+function openEdit(p,asCopy){
+  editingId=(p&&p.own&&!asCopy)?p.id:null;
+  $('#eHead').textContent=editingId?'Editar prompt':(p?'Duplicar prompt':'Nuevo prompt');
+  $('#eTitle').value=p?(asCopy?p.title+' (copia)':p.title):'';
+  $('#eCat').value=p?p.cat:(state.cat?state.cat:'Personal');
+  $('#eDesc').value=p?p.desc:'';
+  $('#eTags').value=p?p.tags.join(', '):'';
+  $('#eText').value=p?p.text:'';
+  $('#eErr').textContent='';
+  if($('#dlgView').open)$('#dlgView').close();
+  $('#dlgEdit').showModal();
+  $('#eTitle').focus();
+}
+$('#formEdit').addEventListener('submit',function(e){
+  e.preventDefault();
+  var title=$('#eTitle').value.trim(),text=$('#eText').value.trim();
+  if(!title){$('#eErr').textContent='Escribe un título.';$('#eTitle').focus();return;}
+  if(!text){$('#eErr').textContent='Escribe el texto del prompt.';$('#eText').focus();return;}
+  var rec=cleanPrompt({
+    id:editingId||newId(),title:title,cat:$('#eCat').value,desc:$('#eDesc').value,
+    tags:$('#eTags').value.split(',').map(function(s){return s.trim().replace(/^#/,'');}),text:text
+  });
+  var idx=user.findIndex(function(u){return u.id===rec.id;});
+  var isNew=idx<0;
+  if(isNew)user.push(rec);else user[idx]=rec;
+  saveUser();
+  if(isNew){state.cat='@own';state.q='';$('#q').value='';}
+  $('#dlgEdit').close();
+  refreshAll();
+  toast(isNew?'Prompt guardado en «Mis prompts»':'Cambios guardados');
+});
+
+/* ================= Eventos ================= */
+$('#q').addEventListener('input',function(e){state.q=e.target.value;render();});
+$('#q').addEventListener('keydown',function(e){if(e.key==='Escape'&&e.target.value){e.target.value='';state.q='';render();}});
+$('#sort').addEventListener('change',function(e){state.sort=e.target.value;render();});
+$('#bNew').addEventListener('click',function(){openEdit(null);});
+$('#bView').addEventListener('click',function(){state.view=state.view==='compact'?'cards':'compact';saveView();syncToolbarFilters();render();});
+$('#bFavFilter').addEventListener('click',function(){state.onlyFav=!state.onlyFav;state.trash=false;syncToolbarFilters();render();});
+$('#bOwnFilter').addEventListener('click',function(){state.onlyOwn=!state.onlyOwn;state.trash=false;syncToolbarFilters();render();});
+$('#bUndo').addEventListener('click',function(){if(lastDeleted)restoreFromTrash(lastDeleted);});
+$('#bUndoTrash').addEventListener('click',function(){hideUndoBar();state.trash=true;state.collection='';render();window.scrollTo({top:0});});
+$('#bUndoClose').addEventListener('click',function(){hideUndoBar();});
+$('#bSorprende').addEventListener('click',function(){sorprendeme();});
+$('#bClearRecent').addEventListener('click',function(){recent=[];saveRecent();renderRecent();toast('Recientes limpios');});
+$('#bTheme').addEventListener('click',function(){
+  var t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=t;store.set('bp_theme',t);
+});
+
+$('#vClose').addEventListener('click',function(){$('#dlgView').close();});
+$('#eClose').addEventListener('click',function(){$('#dlgEdit').close();});
+$('#eCancel').addEventListener('click',function(){$('#dlgEdit').close();});
+['dlgView','dlgEdit'].forEach(function(id){
+  var d=document.getElementById(id);
+  d.addEventListener('click',function(e){if(e.target===d)d.close();});
+});
+$('#vCopy').addEventListener('click',async function(){
+  var p=byId(current);if(!p)return;
+  var miss=missingCount(p);
+  var ok=await copyText(fill(p.text,vals));
+  if(ok){recordUse(p.id);render();}
+  toast(!ok?'No se pudo copiar: selecciona el texto de la vista previa'
+    :miss?('Copiado, pero faltan '+miss+(miss===1?' campo':' campos')):'Prompt copiado');
+});
+$('#vCopyT').addEventListener('click',async function(){
+  var p=byId(current);if(!p)return;
+  var ok=await copyText(p.text);
+  if(ok){recordUse(p.id);render();}
+  toast(ok?'Plantilla copiada':'No se pudo copiar');
+});
+$('#vClear').addEventListener('click',function(){
+  var p=byId(current);if(!p)return;
+  delete drafts[current];saveDrafts();
+  initVals(p);buildFields(p);updateDraftLabel();updatePreview();
+  toast('Campos limpios');
+});
+$('#vExample').addEventListener('click',function(){fillExample();});
+$('#vColAdd').addEventListener('click',function(){
+  var p=byId(current);if(!p)return;
+  var sel=$('#vColSelect');var colId=sel.value;if(!colId)return;
+  if(addToCol(colId,p.id)){renderColsInView();buildNav();var c=getCol(colId);toast('Agregado a «'+(c?c.name:'')+'»');}
+});
+$('#vColCreate').addEventListener('click',function(){
+  var p=byId(current);if(!p)return;
+  var inp=$('#vColNewName');var nm=inp.value.trim();if(!nm){inp.focus();return;}
+  var c=createCol(nm);if(!c)return;
+  addToCol(c.id,p.id);inp.value='';renderColsInView();buildNav();toast('Colección «'+c.name+'» creada y agregada');
+});
+$('#vExportSingle').addEventListener('click',function(){
+  var p=byId(current);if(!p)return;
+  var data={app:'biblioteca-de-prompts',version:1,exportado:new Date().toISOString(),prompts:[{id:p.id,cat:p.cat,title:p.title,desc:p.desc,tags:p.tags,text:p.text}],favs:favs.has(p.id)?[p.id]:[]};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var safe=p.title.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,40)||'prompt';
+  var a=el('a',{href:url,download:safe+'.json'});
+  document.body.append(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},1500);
+  toast('Prompt exportado');
+});
+$('#vFav').addEventListener('click',function(){toggleFav(current);});
+$('#vDup').addEventListener('click',function(){openEdit(byId(current),true);});
+$('#vEdit').addEventListener('click',function(){openEdit(byId(current),false);});
+$('#vDel').addEventListener('click',function(){
+  var p=byId(current);if(!p||!p.own)return;
+  if(!confirm('¿Eliminar «'+p.title+'»? Va a la papelera y podés restaurarlo por 30 días.'))return;
+  $('#dlgView').close();
+  moveToTrash(p);
+});
+
+document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&document.querySelector('#dlgView[open]')){
+    e.preventDefault();$('#vCopy').click();return;
+  }
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!/^(input|textarea|select)$/i.test(document.activeElement.tagName)){
+    e.preventDefault();$('#q').focus();
+  }
+});
+
+/* ================= Exportar / importar ================= */
+$('#bExport').addEventListener('click',function(){
+  var data={app:'biblioteca-de-prompts',version:1,exportado:new Date().toISOString(),prompts:user,favs:Array.from(favs),cols:cols};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob);
+  var a=el('a',{href:url,download:'mis-prompts-'+new Date().toISOString().slice(0,10)+'.json'});
+  document.body.append(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},1500);
+  toast('Copia exportada');
+});
+$('#bImport').addEventListener('click',function(){$('#fileIn').click();});
+function renderImportList(){
+  var listEl=$('#importList');if(!listEl||!pendingImport)return;
+  listEl.replaceChildren();
+  pendingImport.items.forEach(function(it,idx){
+    var row=el('div',{class:'importRow'},
+      el('input',{type:'checkbox',checked:it.selected,onclick:function(){it.selected=this.checked;}}),
+      el('div',null,
+        el('div',null,el('strong',null,it.prompt.title)),
+        el('div',{class:'impMeta'},it.prompt.cat+' · '+(it.prompt.vars?it.prompt.vars.length:0)+' campos'),
+        el('span',{class:'impTag'+(it.isDup?'':' new')},it.isDup?'Duplicado: ya existe uno igual':'Nuevo')
+      )
+    );
+    row.querySelector('input').addEventListener('change',function(){it.selected=this.checked;});
+    listEl.append(row);
+  });
+  var news=pendingImport.items.filter(function(it){return !it.isDup;}).length;
+  var dups=pendingImport.items.length-news;
+  $('#impSummary').textContent='El archivo trae '+pendingImport.items.length+' prompts: '+news+' nuevos y '+dups+' duplicados. Elegí cuáles importar.';
+}
+$('#fileIn').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value='';
+  if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var data=JSON.parse(rd.result);
+      var arr=Array.isArray(data)?data:(data&&data.prompts);
+      if(!Array.isArray(arr))throw new Error('formato');
+      var items=[];
+      arr.forEach(function(raw){
+        var c=cleanPrompt(raw);
+        if(!c)return;
+        c.vars=varsOf(c.text);
+        var isDup=LIST.some(function(u){return u.title===c.title&&u.text===c.text;})||user.some(function(u){return u.title===c.title&&u.text===c.text;});
+        items.push({prompt:c,isDup:isDup,selected:!isDup});
+      });
+      if(!items.length){toast('El archivo no tiene prompts válidos');return;}
+      var favsArr=(data&&Array.isArray(data.favs))?data.favs.filter(function(x){return typeof x==='string'&&x.length<=40;}):[];
+      pendingImport={items:items,favs:favsArr};
+      $('#impFavs').checked=true;
+      renderImportList();
+      $('#dlgImport').showModal();
+    }catch(err){toast('El archivo no tiene un formato válido');}
+  };
+  rd.onerror=function(){toast('No se pudo leer el archivo');};
+  rd.readAsText(f);
+});
+function closeImport(){var d=$('#dlgImport');if(d&&d.open)d.close();pendingImport=null;}
+$('#impClose').addEventListener('click',closeImport);
+$('#impCancel').addEventListener('click',closeImport);
+$('#dlgImport').addEventListener('click',function(e){if(e.target===$('#dlgImport'))closeImport();});
+$('#impAll').addEventListener('click',function(){if(!pendingImport)return;pendingImport.items.forEach(function(it){it.selected=true;});renderImportList();});
+$('#impNone').addEventListener('click',function(){if(!pendingImport)return;pendingImport.items.forEach(function(it){it.selected=false;});renderImportList();});
+$('#impConfirm').addEventListener('click',function(){
+  if(!pendingImport)return;
+  var added=0,skipped=0;
+  pendingImport.items.forEach(function(it){
+    if(!it.selected){skipped++;return;}
+    var c=it.prompt;
+    if(user.some(function(u){return u.title===c.title&&u.text===c.text;})){skipped++;return;}
+    if(user.some(function(u){return u.id===c.id;})||BUILTIN.some(function(b){return b.id===c.id;}))c.id=newId();
+    delete c.vars;
+    user.push(c);added++;
+  });
+  if($('#impFavs').checked&&pendingImport.favs)pendingImport.favs.forEach(function(x){favs.add(x);});
+  saveUser();saveFavs();refreshAll();closeImport();
+  toast('Importados: '+added+(skipped?(' · omitidos: '+skipped):''));
+});
+
+/* ================= Inicio ================= */
+$('#noStore').hidden=store.set('bp_probe',1);
+saveTrash();
+refreshAll();
+})();
+</script>
+</body>
+</html>
